@@ -55,9 +55,10 @@ public interface IActions
 
 /// <summary>
 /// Interface containing Act and Assert scoping methods to help clearly organize tests into Arrange, Act, Assert workflows.
+/// <para>Disposing it disposes the service provider and scope created for the test. TestFramework does this automatically when the test class is disposed.</para>
 /// </summary>
 /// <typeparam name="TInstance"></typeparam>
-public interface IActions<TInstance> where TInstance : class
+public interface IActions<TInstance> : IDisposable where TInstance : class
 {
     /// <summary>
     /// Act on test with no result.

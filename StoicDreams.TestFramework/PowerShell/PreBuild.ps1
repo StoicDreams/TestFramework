@@ -32,6 +32,7 @@ Get-ChildItem -Path .\ -Filter *TestFramework.csproj -Recurse -File | ForEach-Ob
 Write-Host "Release Version: [$($majorDigit)]_[$($minorDigit)]_[$($patchDigit)]";
 if ($major) {
 	$patchDigit = 0;
+	$minorDigit = 0;
 	$majorDigit = $majorDigit + 1;
 } elseif ($minor) {
 	$patchDigit = 0;

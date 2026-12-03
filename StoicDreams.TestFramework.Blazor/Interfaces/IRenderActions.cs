@@ -1,6 +1,6 @@
 ﻿namespace StoicDreams;
 
-public interface IRenderActions<TComponent>
+public interface IRenderActions<TComponent> : IDisposable
     where TComponent : IComponent
 {
     /// <summary>

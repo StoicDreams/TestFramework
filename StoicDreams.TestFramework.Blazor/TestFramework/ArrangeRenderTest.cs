@@ -10,13 +10,31 @@ public abstract class TestFrameworkBlazor : TestFramework
         };
     }
 
-    protected static IRenderActions<TComponent> ArrangeRenderTest<TComponent>(
+    protected IRenderActions<TComponent> ArrangeRenderTest<TComponent>(
         Action<IArrangeRenderOptions>? arrangeHandler = null,
         params Func<IServiceCollection, IServiceCollection>[] startupHandlers
         )
         where TComponent : IComponent
     {
         BunitContext context = new();
+        try
+        {
+            return TrackForDisposal(ArrangeRender<TComponent>(context, arrangeHandler, startupHandlers));
+        }
+        catch
+        {
+            context.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            throw;
+        }
+    }
+
+    private static RenderActions<TComponent> ArrangeRender<TComponent>(
+        BunitContext context,
+        Action<IArrangeRenderOptions>? arrangeHandler,
+        Func<IServiceCollection, IServiceCollection>[] startupHandlers
+        )
+        where TComponent : IComponent
+    {
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         ArrangeRenderOptions options = new(context);
         arrangeHandler?.Invoke(options);

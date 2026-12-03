@@ -2,41 +2,45 @@
 
 public abstract partial class TestFramework
 {
-    public static IActions<TService> ArrangeTest<TService>(Func<IArrangeTestOptions, TService> setupHandler)
+    public IActions<TService> ArrangeTest<TService>(Func<IArrangeTestOptions, TService> setupHandler)
         where TService : class
     {
         IServiceCollection services = new ServiceCollection();
         return ArrangeTest(services, setupHandler);
     }
 
-    public static IActions<TService> ArrangeTest<TService>(IServiceCollection services, Func<IArrangeTestOptions, TService> setupHandler)
+    public IActions<TService> ArrangeTest<TService>(IServiceCollection services, Func<IArrangeTestOptions, TService> setupHandler)
         where TService : class
     {
         ArrangeTestOptions options = new(services);
         TService service = setupHandler(options);
         services.AddSingleton(service);
-        IServiceProvider serviceProvider = services.BuildServiceProvider().CreateScope().ServiceProvider;
-        Actions<TService> actions = new(serviceProvider, service);
+        ServiceProvider rootProvider = services.BuildServiceProvider();
+        IServiceScope scope = rootProvider.CreateScope();
+        IServiceProvider serviceProvider = scope.ServiceProvider;
+        Actions<TService> actions = new Actions<TService>(serviceProvider, service).Own(rootProvider).Own(scope);
         actions.SetConsoleWatch(options.ConsoleWatch);
-        return actions;
+        return TrackForDisposal(actions);
     }
 
-    public static IActions<TService> ArrangeTest<TService>(Action<IArrangeTestOptions> setupHandler)
+    public IActions<TService> ArrangeTest<TService>(Action<IArrangeTestOptions> setupHandler)
         where TService : class
     {
         IServiceCollection services = new ServiceCollection();
         return ArrangeTest<TService>(services, setupHandler);
     }
 
-    public static IActions<TService> ArrangeTest<TService>(IServiceCollection services, Action<IArrangeTestOptions> setupHandler)
+    public IActions<TService> ArrangeTest<TService>(IServiceCollection services, Action<IArrangeTestOptions> setupHandler)
         where TService : class
     {
         ArrangeTestOptions options = new(services);
         setupHandler(options);
-        IServiceProvider serviceProvider = services.BuildServiceProvider().CreateScope().ServiceProvider;
+        ServiceProvider rootProvider = services.BuildServiceProvider();
+        IServiceScope scope = rootProvider.CreateScope();
+        IServiceProvider serviceProvider = scope.ServiceProvider;
         TService service = serviceProvider.GetServiceThrows<TService>();
-        Actions<TService> actions = new(serviceProvider, service);
+        Actions<TService> actions = new Actions<TService>(serviceProvider, service).Own(rootProvider).Own(scope);
         actions.SetConsoleWatch(options.ConsoleWatch);
-        return actions;
+        return TrackForDisposal(actions);
     }
 }

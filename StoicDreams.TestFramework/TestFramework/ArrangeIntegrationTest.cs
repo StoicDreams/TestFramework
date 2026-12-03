@@ -2,7 +2,7 @@
 
 public abstract partial class TestFramework
 {
-    public static IActions<TService> ArrangeIntegrationTest<TService>(
+    public IActions<TService> ArrangeIntegrationTest<TService>(
         Action<IArrangeIntegrationOptions>? setupHandler = null,
         params Func<IServiceCollection, IServiceCollection>[] startupHandlers
         )
@@ -12,7 +12,7 @@ public abstract partial class TestFramework
         return ArrangeIntegrationTest<TService>(services, setupHandler, startupHandlers);
     }
 
-    public static IActions<TService> ArrangeIntegrationTest<TService>(
+    public IActions<TService> ArrangeIntegrationTest<TService>(
         IServiceCollection services,
         Action<IArrangeIntegrationOptions>? setupHandler = null,
         params Func<IServiceCollection, IServiceCollection>[] startupHandlers
@@ -26,10 +26,12 @@ public abstract partial class TestFramework
         ArrangeIntegrationOptions options = new(services);
         setupHandler?.Invoke(options);
 
-        IServiceProvider serviceProvider = services.BuildServiceProvider().CreateScope().ServiceProvider;
+        ServiceProvider rootProvider = services.BuildServiceProvider();
+        IServiceScope scope = rootProvider.CreateScope();
+        IServiceProvider serviceProvider = scope.ServiceProvider;
         TService? service = serviceProvider.GetService<TService>() ?? throw new NullReferenceException($"Failed to load service {(typeof(TService).FullName)}");
-        Actions<TService> actions = new(serviceProvider, service);
+        Actions<TService> actions = new Actions<TService>(serviceProvider, service).Own(rootProvider).Own(scope);
         actions.SetConsoleWatch(options.ConsoleWatch);
-        return actions;
+        return TrackForDisposal(actions);
     }
 }

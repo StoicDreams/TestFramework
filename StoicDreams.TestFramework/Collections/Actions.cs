@@ -27,80 +27,28 @@ public class Actions : IActions
 
     public IActions ActThrowsException(Action action)
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke();
-            });
-        }
-        catch (Exception ex)
-        {
-            Result = ex;
-            return this;
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Result = ActionsHelper.ExpectException<Exception>(ConsoleHelper, action);
+        return this;
     }
 
     public IActions ActThrowsException(Func<Task> action)
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke().GetAwaiter().GetResult();
-            });
-        }
-        catch (Exception ex)
-        {
-            Result = ex;
-            return this;
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Result = ActionsHelper.ExpectException<Exception>(ConsoleHelper, () => action.Invoke().GetAwaiter().GetResult());
+        return this;
     }
 
     public IActions ActThrowsException<TException>(Action action)
         where TException : Exception
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke();
-            });
-        }
-        catch (TException ex)
-        {
-            Result = ex;
-            return this;
-        }
-        catch (Exception ex)
-        {
-            throw new ActException($"Exception of type {typeof(TException).FullName} was expected but {ex.GetType().FullName} was thrown instead.", ex);
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Result = ActionsHelper.ExpectException<TException>(ConsoleHelper, action);
+        return this;
     }
 
     public IActions ActThrowsException<TException>(Func<Task> action)
         where TException : Exception
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke().GetAwaiter().GetResult();
-            });
-        }
-        catch (TException ex)
-        {
-            Result = ex;
-            return this;
-        }
-        catch (Exception ex)
-        {
-            throw new ActException($"Exception of type {typeof(TException).FullName} was expected but {ex.GetType().FullName} was thrown instead.", ex);
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Result = ActionsHelper.ExpectException<TException>(ConsoleHelper, () => action.Invoke().GetAwaiter().GetResult());
+        return this;
     }
 
     public IActions Assert<T>(Action<T?> action)
@@ -150,15 +98,22 @@ public class Actions<TInstance> : IActions<TInstance>
         return this;
     }
 
+    /// <summary>
+    /// Also chosen by C# for a lambda that returns a Task&lt;T&gt; without async/await, so the task's value, when it has one, becomes the result.
+    /// </summary>
     public IActions<TInstance> Act(Func<IArrangement<TInstance>, Task> action)
     {
         ConsoleHelper.WatchConsole(() =>
         {
-            action?.Invoke(Arrangement).GetAwaiter().GetResult();
+            if (action?.Invoke(Arrangement) is not Task task) return;
+            task.GetAwaiter().GetResult();
+            if (ActionsHelper.TryGetTaskResult(task, out object? result))
+            {
+                Arrangement.Result = result;
+            }
         });
         return this;
     }
-
 
     public IActions<TInstance> Act(Func<IArrangement<TInstance>, Task<object?>> action)
     {
@@ -171,80 +126,28 @@ public class Actions<TInstance> : IActions<TInstance>
 
     public IActions<TInstance> ActThrowsException(Action<IArrangement<TInstance>> action)
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke(Arrangement);
-            });
-        }
-        catch (Exception ex)
-        {
-            Arrangement.Result = ex;
-            return this;
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Arrangement.Result = ActionsHelper.ExpectException<Exception>(ConsoleHelper, () => action.Invoke(Arrangement));
+        return this;
     }
 
     public IActions<TInstance> ActThrowsException(Func<IArrangement<TInstance>, Task> action)
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke(Arrangement).GetAwaiter().GetResult();
-            });
-        }
-        catch (Exception ex)
-        {
-            Arrangement.Result = ex;
-            return this;
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Arrangement.Result = ActionsHelper.ExpectException<Exception>(ConsoleHelper, () => action.Invoke(Arrangement).GetAwaiter().GetResult());
+        return this;
     }
 
     public IActions<TInstance> ActThrowsException<TException>(Action<IArrangement<TInstance>> action)
         where TException : Exception
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke(Arrangement);
-            });
-        }
-        catch (TException ex)
-        {
-            Arrangement.Result = ex;
-            return this;
-        }
-        catch (Exception ex)
-        {
-            throw new ActException($"Exception of type {typeof(TException).FullName} was expected but {ex.GetType().FullName} was thrown instead.", ex);
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Arrangement.Result = ActionsHelper.ExpectException<TException>(ConsoleHelper, () => action.Invoke(Arrangement));
+        return this;
     }
 
     public IActions<TInstance> ActThrowsException<TException>(Func<IArrangement<TInstance>, Task> action)
         where TException : Exception
     {
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action.Invoke(Arrangement).GetAwaiter().GetResult();
-            });
-        }
-        catch (TException ex)
-        {
-            Arrangement.Result = ex;
-            return this;
-        }
-        catch (Exception ex)
-        {
-            throw new ActException($"Exception of type {typeof(TException).FullName} was expected but {ex.GetType().FullName} was thrown instead.", ex);
-        }
-        throw new ActException("Exception was expected but no exception was thrown");
+        Arrangement.Result = ActionsHelper.ExpectException<TException>(ConsoleHelper, () => action.Invoke(Arrangement).GetAwaiter().GetResult());
+        return this;
     }
 
     public IActions<TInstance> Assert(Action<IArrangement<TInstance>> action)
@@ -270,8 +173,78 @@ public class Actions<TInstance> : IActions<TInstance>
         ConsoleHelper.ConsoleWatch = consoleWatch;
     }
 
+    /// <summary>
+    /// Dispose the service provider and scope created for this test, which disposes the services they created.
+    /// </summary>
+    public void Dispose()
+    {
+        for (int index = Owned.Count - 1; index >= 0; index--)
+        {
+            switch (Owned[index])
+            {
+                case IAsyncDisposable asyncDisposable:
+                    asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    break;
+                case IDisposable disposable:
+                    disposable.Dispose();
+                    break;
+            }
+        }
+        Owned.Clear();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Take ownership of an object to dispose with this instance. Objects are disposed in reverse order.
+    /// </summary>
+    internal Actions<TInstance> Own(object owned)
+    {
+        Owned.Add(owned);
+        return this;
+    }
+
+    private List<object> Owned { get; } = [];
     private ConsoleHelper ConsoleHelper { get; } = new();
     private Arrangement<TInstance> Arrangement { get; }
     private TInstance Service { get; }
     private IServiceProvider ServiceProvider { get; }
+}
+
+internal static class ActionsHelper
+{
+    /// <summary>
+    /// Run the action expecting it to throw TException, and return that exception.
+    /// Throws <see cref="ActException"/> when nothing or another exception type is thrown,
+    /// and <see cref="ConsoleWatchException"/> when nothing is thrown but the console contained a watched message.
+    /// </summary>
+    internal static TException ExpectException<TException>(ConsoleHelper consoleHelper, Action action)
+        where TException : Exception
+    {
+        Exception? exception = consoleHelper.CatchException(action);
+        return exception switch
+        {
+            TException expected => expected,
+            null => throw new ActException(typeof(TException) == typeof(Exception)
+                ? "Exception was expected but no exception was thrown"
+                : $"Exception of type {typeof(TException).FullName} was expected but no exception was thrown"),
+            _ => throw new ActException($"Exception of type {typeof(TException).FullName} was expected but {exception.GetType().FullName} was thrown instead.", exception),
+        };
+    }
+
+    /// <summary>
+    /// Get the value of a completed Task&lt;T&gt;. Returns false for a Task without a value,
+    /// including the Task&lt;VoidTaskResult&gt; the runtime uses for async methods that return Task.
+    /// </summary>
+    internal static bool TryGetTaskResult(Task task, out object? result)
+    {
+        result = null;
+        for (Type? type = task.GetType(); type is not null && type != typeof(Task); type = type.BaseType)
+        {
+            if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(Task<>)) continue;
+            if (type.GetGenericArguments()[0].FullName == "System.Threading.Tasks.VoidTaskResult") return false;
+            result = type.GetProperty(nameof(Task<object>.Result))!.GetValue(task);
+            return true;
+        }
+        return false;
+    }
 }

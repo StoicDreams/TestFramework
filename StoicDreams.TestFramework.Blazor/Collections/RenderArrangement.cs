@@ -15,7 +15,7 @@ public class RenderArrangement<TComponent> : IRenderArrangement<TComponent>
 
     public void DetachRender()
     {
-        _ = Context.DisposeComponentsAsync();
+        Context.DisposeComponentsAsync().GetAwaiter().GetResult();
     }
 
     public IElement Find(string cssSelector)

@@ -41,7 +41,7 @@ public class ArrangeTestOptions : IArrangeTestOptions
         where TService : class
     {
         TService service = Substitute.For<TService>();
-        setupHandler.Invoke(service);
+        Services.AddSingleton(setupHandler.Invoke(service));
         return this;
     }
 

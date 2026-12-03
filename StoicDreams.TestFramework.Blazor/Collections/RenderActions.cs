@@ -5,6 +5,7 @@ public class RenderActions<TComponent> : IRenderActions<TComponent>
 {
     internal RenderActions(BunitContext context, IRenderedComponent<TComponent> render)
     {
+        Context = context;
         Arrangement = new RenderArrangement<TComponent>(context, render);
     }
 
@@ -54,80 +55,56 @@ public class RenderActions<TComponent> : IRenderActions<TComponent>
     public IRenderActions<TComponent> ActThrowsException(Action<IRenderArrangement<TComponent>>? action = null)
     {
         Arrangement.Result = null;
-        try
+        Exception? ex = ConsoleHelper.CatchException(() => action?.Invoke(Arrangement));
+        if (ex is null)
         {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action?.Invoke(Arrangement);
-            });
+            throw new ActException(Arrangement.BuildExceptionMessage("Expected exception was not thrown."));
         }
-        catch (Exception ex)
-        {
-            Arrangement.Result = ex.Message;
-            return this;
-        }
-
-        throw new ActException(Arrangement.BuildExceptionMessage("Expected exception was not thrown."));
+        Arrangement.Result = ex.Message;
+        return this;
     }
 
     public IRenderActions<TComponent> ActThrowsException(Func<IRenderArrangement<TComponent>, Task>? action = null)
     {
         Arrangement.Result = null;
-        try
+        Exception? ex = ConsoleHelper.CatchException(() => action?.Invoke(Arrangement).GetAwaiter().GetResult());
+        if (ex is null)
         {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action?.Invoke(Arrangement).GetAwaiter().GetResult();
-            });
+            throw new ActException(Arrangement.BuildExceptionMessage("Expected exception was not thrown."));
         }
-        catch (Exception ex)
-        {
-            Arrangement.Result = ex.Message;
-            return this;
-        }
-
-        throw new ActException(Arrangement.BuildExceptionMessage("Expected exception was not thrown."));
+        Arrangement.Result = ex.Message;
+        return this;
     }
 
     public IRenderActions<TComponent> ActThrowsException<TException>(Action<IRenderArrangement<TComponent>>? action = null)
         where TException : Exception
     {
         Arrangement.Result = null;
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action?.Invoke(Arrangement);
-                Arrangement.Result = Arrangement.Render.Markup;
-            });
-        }
-        catch (TException expected)
-        {
-            Arrangement.Result = expected.Message;
-            return this;
-        }
-        catch (Exception) { }
-        throw new ActException(Arrangement.BuildExceptionMessage($"Expected exception of type {typeof(TException).Name} was not thrown."));
+        Exception? ex = ConsoleHelper.CatchException(() => action?.Invoke(Arrangement));
+        return ExpectException<TException>(ex);
     }
 
     public IRenderActions<TComponent> ActThrowsException<TException>(Func<IRenderArrangement<TComponent>, Task>? action = null)
         where TException : Exception
     {
         Arrangement.Result = null;
-        try
-        {
-            ConsoleHelper.WatchConsole(() =>
-            {
-                action?.Invoke(Arrangement).GetAwaiter().GetResult();
-            });
-        }
-        catch (TException expected)
+        Exception? ex = ConsoleHelper.CatchException(() => action?.Invoke(Arrangement).GetAwaiter().GetResult());
+        return ExpectException<TException>(ex);
+    }
+
+    private IRenderActions<TComponent> ExpectException<TException>(Exception? ex)
+        where TException : Exception
+    {
+        if (ex is TException expected)
         {
             Arrangement.Result = expected.Message;
             return this;
         }
-        catch (Exception) { }
-        throw new ActException(Arrangement.BuildExceptionMessage($"Expected exception of type {typeof(TException).Name} was not thrown."));
+        if (ex is null)
+        {
+            throw new ActException(Arrangement.BuildExceptionMessage($"Expected exception of type {typeof(TException).Name} was not thrown."));
+        }
+        throw new ActException(Arrangement.BuildExceptionMessage($"Expected exception of type {typeof(TException).Name} but {ex.GetType().Name} was thrown: {ex.Message}"), ex);
     }
 
     public IRenderActions<TComponent> Act(Func<IRenderArrangement<TComponent>, object?> action)
@@ -199,6 +176,19 @@ public class RenderActions<TComponent> : IRenderActions<TComponent>
         ConsoleHelper.ConsoleWatch = consoleWatch;
     }
 
+    /// <summary>
+    /// Dispose the bUnit context created for this test, which disposes its rendered components and services.
+    /// </summary>
+    public void Dispose()
+    {
+        if (IsDisposed) return;
+        IsDisposed = true;
+        Context.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        GC.SuppressFinalize(this);
+    }
+
+    private bool IsDisposed { get; set; }
+    private BunitContext Context { get; }
     private ConsoleHelper ConsoleHelper { get; } = new();
     private RenderArrangement<TComponent> Arrangement { get; }
 }

@@ -71,14 +71,8 @@ public class AssertionRef<TItem>
 
     public void BeEquivalentTo(TItem check, [CallerMemberName] string? memberName = null, [CallerFilePath] string? filePath = null, [CallerLineNumber] int lineNumber = 0)
     {
-        JsonSerializerOptions options = new()
-        {
-            ReferenceHandler = ReferenceHandler.IgnoreCycles,
-            WriteIndented = false
-        };
-
-        string jsonItem = JsonSerializer.Serialize(Item, options);
-        string jsonCheck = JsonSerializer.Serialize(check, options);
+        string jsonItem = ToEquivalencyJson(Item);
+        string jsonCheck = ToEquivalencyJson(check);
 
         if (jsonItem == jsonCheck) return;
         Fail(nameof(BeEquivalentTo), check, memberName, filePath, lineNumber);
@@ -148,7 +142,7 @@ public class AssertionRef<TItem>
 
     public void BeOfType<TExpected>([CallerMemberName] string? memberName = null, [CallerFilePath] string? filePath = null, [CallerLineNumber] int lineNumber = 0)
     {
-        if (Item is TExpected) return;
+        if (Item is not null && Item.GetType() == typeof(TExpected)) return;
         Fail(nameof(BeOfType), typeof(TExpected).Name, memberName, filePath, lineNumber);
     }
 
@@ -307,14 +301,8 @@ public class AssertionRef<TItem>
 
     public void NotBeEquivalentTo(TItem check, [CallerMemberName] string? memberName = null, [CallerFilePath] string? filePath = null, [CallerLineNumber] int lineNumber = 0)
     {
-        JsonSerializerOptions options = new()
-        {
-            ReferenceHandler = ReferenceHandler.IgnoreCycles,
-            WriteIndented = false
-        };
-
-        string jsonItem = JsonSerializer.Serialize(Item, options);
-        string jsonCheck = JsonSerializer.Serialize(check, options);
+        string jsonItem = ToEquivalencyJson(Item);
+        string jsonCheck = ToEquivalencyJson(check);
 
         if (jsonItem != jsonCheck) return;
         Fail(nameof(NotBeEquivalentTo), check, memberName, filePath, lineNumber);
@@ -385,6 +373,19 @@ public class AssertionRef<TItem>
         if (Item is string s && s.StartsWith(check)) return;
         Fail(nameof(StartWith), check, memberName, filePath, lineNumber);
     }
+
+    private static readonly JsonSerializerOptions EquivalencyJsonOptions = new()
+    {
+        ReferenceHandler = ReferenceHandler.IgnoreCycles,
+        IncludeFields = true,
+        WriteIndented = false
+    };
+
+    /// <summary>
+    /// Serialize using the value's runtime type, so members of derived types and public fields are compared too.
+    /// </summary>
+    private static string ToEquivalencyJson(object? value)
+        => JsonSerializer.Serialize(value, value?.GetType() ?? typeof(object), EquivalencyJsonOptions);
 
     private void Fail(
         string assertionName,

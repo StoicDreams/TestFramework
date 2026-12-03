@@ -28,7 +28,7 @@ Write-Host "   STARTING RELEASE WORKFLOW" -ForegroundColor Cyan
 Write-Host "========================================="
 
 Write-Host "`n[1/4] Running Unit Tests..." -ForegroundColor Yellow
-dotnet test $SolutionPath --configuration $Configuration -maxcpucount:1
+dotnet test --solution $SolutionPath --configuration $Configuration
 
 Assert-LastCommandSuccess "Unit Tests"
 Write-Host "✅ Tests Passed." -ForegroundColor Green

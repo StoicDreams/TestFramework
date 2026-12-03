@@ -2,7 +2,7 @@
 
 public abstract partial class TestFramework
 {
-    protected static IActions<TClass> ArrangeUnitTest<TClass>(
+    protected IActions<TClass> ArrangeUnitTest<TClass>(
         Action<IArrangeUnitOptions>? setupHandler = null
         )
         where TClass : class
@@ -20,7 +20,7 @@ public abstract partial class TestFramework
     /// <typeparam name="TClass">Class being tested</typeparam>
     /// <param name="setupHandler"></param>
     /// <returns></returns>
-    protected static IActions<TInterface> ArrangeUnitTest<TInterface, TClass>(
+    protected IActions<TInterface> ArrangeUnitTest<TInterface, TClass>(
         Action<IArrangeUnitOptions>? setupHandler = null
         )
         where TClass : class, TInterface
@@ -37,7 +37,7 @@ public abstract partial class TestFramework
     /// <typeparam name="TClass">Class being tested</typeparam>
     /// <param name="setupHandler"></param>
     /// <returns></returns>
-    protected static IActions<TClass> ArrangeUnitTest<TClass>(
+    protected IActions<TClass> ArrangeUnitTest<TClass>(
         Action<IArrangeUnitOptions>? setupHandler,
         Action<IServiceCollection>? setupServices
         )
@@ -59,7 +59,7 @@ public abstract partial class TestFramework
         return new Actions(setupHandler.Invoke());
     }
 
-    private static IActions<TService> CallHandlerAndReturnForActAndAssertions<TService>(IServiceProvider serviceProvider, Action<IArrangeUnitOptions>? setupHandler)
+    private IActions<TService> CallHandlerAndReturnForActAndAssertions<TService>(IServiceProvider serviceProvider, Action<IArrangeUnitOptions>? setupHandler)
         where TService : class
     {
         #region Call setup handler from caller if defined
@@ -68,8 +68,8 @@ public abstract partial class TestFramework
         #endregion
 
         TService? service = serviceProvider.GetService<TService>() ?? throw new NullReferenceException($"Failed to load service {(typeof(TService).FullName)}");
-        Actions<TService> actions = new(serviceProvider, service);
+        Actions<TService> actions = new Actions<TService>(serviceProvider, service).Own(serviceProvider);
         actions.SetConsoleWatch(arrangement.ConsoleWatch);
-        return actions;
+        return TrackForDisposal(actions);
     }
 }

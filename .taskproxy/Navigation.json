@@ -1,5 +1,11 @@
 [
   {
+    "name": "Onboarding",
+    "icon": "emoji-rocket",
+    "url": "/e6c23532-ab93-4437-a89f-f752bde6a435",
+    "children": null
+  },
+  {
     "name": "Dev",
     "icon": "emoji-gear",
     "url": "/3db9bdd6-5e18-4d21-84a3-33bf1c66e5d7",
