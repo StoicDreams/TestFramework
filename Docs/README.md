@@ -33,7 +33,7 @@ Add the [StoicDreams.TestFramework](https://www.nuget.org/packages/StoicDreams.T
 
 ```xml
 <ItemGroup>
- <PackageReference Include="StoicDreams.TestFramework" Version="2.0.0" />
+ <PackageReference Include="StoicDreams.TestFramework" Version="2.0.1" />
 </ItemGroup>
 ```
 

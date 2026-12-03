@@ -12,7 +12,7 @@ Clear-Host
 Set-Location $PSScriptRoot
 Set-Location ../../
 $ErrorActionPreference = "Stop"
-$SolutionPath = (Get-ChildItem -Filter *.sln | Select-Object -First 1).FullName
+$SolutionPath = (Get-ChildItem -Filter *.slnx | Select-Object -First 1).FullName
 $Configuration = "Release"
 
 function Assert-LastCommandSuccess {

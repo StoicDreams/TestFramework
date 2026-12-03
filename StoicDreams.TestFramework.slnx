@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Docs/">
+    <File Path="Docs/LICENSE.txt" />
+    <File Path="Docs/README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="commands.json" />
+  </Folder>
+  <Project Path="SampleBlazorLib/SampleBlazorLib.csproj" />
+  <Project Path="SampleProject/SampleProject.csproj" />
+  <Project Path="StoicDreams.TestFramework.Blazor.BuildTests/StoicDreams.TestFramework.Blazor.BuildTests.csproj" />
+  <Project Path="StoicDreams.TestFramework.Blazor/StoicDreams.TestFramework.Blazor.csproj" />
+  <Project Path="StoicDreams.TestFramework.BuildTests/StoicDreams.TestFramework.BuildTests.csproj" />
+  <Project Path="StoicDreams.TestFramework/StoicDreams.TestFramework.csproj" />
+</Solution>
