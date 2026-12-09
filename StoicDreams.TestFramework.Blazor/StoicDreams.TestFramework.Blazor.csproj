@@ -37,7 +37,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="AngleSharp" Version="1.11.0" />
+        <PackageReference Include="AngleSharp" Version="1.11.1" />
         <PackageReference Include="bunit" Version="2.15.2" />
     </ItemGroup>
 
