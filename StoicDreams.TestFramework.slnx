@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="commands.json" />
+    <File Path="Directory.Packages.props" />
   </Folder>
   <Project Path="SampleBlazorLib/SampleBlazorLib.csproj" />
   <Project Path="SampleProject/SampleProject.csproj" />

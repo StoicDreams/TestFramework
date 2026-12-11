@@ -16,3 +16,6 @@ obj
 desktop.ini
 *.DS_Store
 *.pubxml
+
+# Publish.ps1 logs of a failed run
+/.logs/
